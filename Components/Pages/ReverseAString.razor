@@ -1,0 +1,38 @@
+@page "/reverseastring"
+
+<PageTitle>Reverse a Strings</PageTitle>
+
+<h3>Reverse a String</h3>
+
+<div class="vstack gap-3 col-8">
+    <InputText class="form-control" placeholder="Enter a string to reverse" @bind-Value="message"/>
+    <div class="text-end">
+        <button class="btn btn-primary" @onclick="ReverseMe">Reverse Me</button>
+    </div>
+    <hr />
+    @if (reversedMessage != "")
+    {
+        <Message DisplayMessage="@displayMessage" Title="Results" CssClass="alert-success"/>
+    }
+    else
+    {
+        <Message DisplayMessage="@displayMessage" Title="Results" CssClass="alert-danger"/>
+    }
+</div>
+
+@code {
+    private string message = "Reverse Me";
+    private string reversedMessage = "";
+    private string displayMessage = "";
+    private void ReverseMe()
+    {
+        reversedMessage = "";
+
+        for(int i = message.Length - 1; i >= 0; i--)
+        {
+            reversedMessage += message[i];
+        }
+
+        displayMessage = $"The reverse of the {message} is {reversedMessage}";
+    }
+}

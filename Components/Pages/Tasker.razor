@@ -1,0 +1,101 @@
+@page "/tasker"
+@using System.Reflection.Metadata
+@using System.Text.Json
+@inject IJSRuntime JS
+
+<div class="d-flex align-items-center justify-content-center">
+    <div class="p-5 task">
+        <div class="p-2 text-center mb-3">
+            <img src="/img/tasker.png" width="300px" />
+        </div>
+        <div>
+            <EditForm Model="taskerItem" OnValidSubmit="AddTask">
+                <DataAnnotationsValidator />
+                <div class="d-flex flex-row gap-2 mb-2">
+                    <InputText 
+                        @ref="textBoxTask"
+                        class="form-control" 
+                        placeholder="Enter a task" 
+                        @bind-Value="taskerItem.Name"/>
+                    <button class="btn btn-primary" type="submit">Add</button>
+                </div>
+                <div>
+                    <ValidationMessage For="() => taskerItem.Name" />
+                </div>
+            </EditForm>
+        </div>
+        <hr />
+        <div class="vstack">
+            @foreach(var item in taskerItems)
+            {
+                <TaskerLine 
+                    TaskerItem="item" 
+                    OnDeleteCallBack="DeleteTask"
+                    OnCompletedCallBack="UpdateTask"/>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private TaskerItem taskerItem = new();
+    private List<TaskerItem> taskerItems = new();
+    private InputText? textBoxTask { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadListAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await textBoxTask!.Element!.Value.FocusAsync();
+        }
+    }
+
+    private async Task AddTask()
+    {
+        taskerItem.Id = Guid.CreateVersion7();
+        taskerItems.Add(taskerItem);
+        taskerItem = new();
+        await SaveListAsync();
+    }
+
+    private async Task DeleteTask(TaskerItem item)
+    {
+        taskerItems.Remove(item);
+        await SaveListAsync();
+    }
+
+    private async Task SaveListAsync()
+    {
+        string? taskerItemJson = JsonSerializer.Serialize(taskerItems);
+        await JS.InvokeVoidAsync("localStorage.setItem", "TaskerList", taskerItemJson);
+    }
+
+    private async Task LoadListAsync()
+    {
+        try
+        {
+            string? taskerItemJson = 
+                await JS.InvokeAsync<string>(
+                    "localStorage.getItem", 
+                    "TaskerList") ?? "[]";
+
+            taskerItems = JsonSerializer.Deserialize<List<TaskerItem>>(taskerItemJson)!;
+        }
+        catch(Exception ex)
+        {
+            taskerItems = new();
+            await SaveListAsync();
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    private async Task UpdateTask(TaskerItem item)
+    {
+        await SaveListAsync();
+    }
+}
